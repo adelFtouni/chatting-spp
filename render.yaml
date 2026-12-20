@@ -1,0 +1,33 @@
+# Deploys the whole app to Render's free plan. See "Free hosting" in README.md.
+services:
+  - type: web
+    name: chatting-app
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node --enable-source-maps server/dist/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.2
+      - key: NODE_ENV
+        value: production
+      - key: CLIENT_DIST_DIR
+        value: client/dist
+      # The free plan erases the disk at every restart and blocks SMTP.
+      - key: STORAGE
+        value: database
+      - key: STUN_URLS
+        value: stun:stun.l.google.com:19302
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_EMAIL_SECRET
+        generateValue: true
+      # Render asks for these three when the service is created.
+      - key: MONGODB_URI
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false

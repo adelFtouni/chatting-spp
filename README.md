@@ -53,19 +53,19 @@ use another MongoDB server.
 The server reads `server/.env` and refuses to start when something is missing or invalid.
 [server/.env.example](server/.env.example) describes every variable.
 
-| Variable                                                     | Required | Purpose                                               |
-| ------------------------------------------------------------ | -------- | ----------------------------------------------------- |
-| `MONGODB_URI`                                                | yes      | Local MongoDB or an Atlas connection string           |
-| `CLIENT_ORIGINS`                                             | yes      | Allowed addresses. Links in emails use the first one. |
-| `JWT_ACCESS_SECRET`, `JWT_EMAIL_SECRET`                      | yes      | Two different random strings                          |
-| `SMTP_URL`, `MAIL_FROM`                                      | yes      | Outgoing email                                        |
-| `NODE_ENV`, `PORT`, `LOG_LEVEL`                              |          | Defaults: `development`, `4000`, `info`               |
-| `TRUST_PROXY_HOPS`                                           |          | Number of reverse proxies in front of the server      |
-| `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`                     |          | General request limit per IP address                  |
-| `BCRYPT_COST`                                                |          | Password hashing cost, at least 12                    |
-| `UPLOAD_DIR`                                                 |          | Folder for uploaded files                             |
-| `CLIENT_DIST_DIR`                                            |          | Lets the API server also serve the built client       |
-| `STUN_URLS`, `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` |          | Servers that help voice calls connect                 |
+| Variable                                                     | Required | Purpose                                                      |
+| ------------------------------------------------------------ | -------- | ------------------------------------------------------------ |
+| `MONGODB_URI`                                                | yes      | Local MongoDB or an Atlas connection string                  |
+| `CLIENT_ORIGINS`                                             | yes      | Allowed addresses. Links in emails use the first one.        |
+| `JWT_ACCESS_SECRET`, `JWT_EMAIL_SECRET`                      | yes      | Two different random strings                                 |
+| `SMTP_URL` or `BREVO_API_KEY`, and `MAIL_FROM`               | yes      | Outgoing email                                               |
+| `NODE_ENV`, `PORT`, `LOG_LEVEL`                              |          | Defaults: `development`, `4000`, `info`                      |
+| `TRUST_PROXY_HOPS`                                           |          | Number of reverse proxies in front of the server             |
+| `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`                     |          | General request limit per IP address                         |
+| `BCRYPT_COST`                                                |          | Password hashing cost, at least 12                           |
+| `STORAGE`, `UPLOAD_DIR`                                      |          | Keep uploads on `disk`, in this folder, or in the `database` |
+| `CLIENT_DIST_DIR`                                            |          | Lets the API server also serve the built client              |
+| `STUN_URLS`, `TURN_URLS`, `TURN_USERNAME`, `TURN_CREDENTIAL` |          | Servers that help voice calls connect                        |
 
 ## Production
 
@@ -79,11 +79,31 @@ The server reads `server/.env` and refuses to start when something is missing or
 
 The client and the API must share one site, because the cookies are `SameSite=Strict`.
 
+### Free hosting
+
+[render.yaml](render.yaml) runs the whole app, client and API together, on free plans that need no
+credit card: [Render](https://render.com) for the app, [MongoDB Atlas](https://www.mongodb.com/atlas)
+for the data and uploaded files, and [Brevo](https://www.brevo.com) for email.
+
+1. **Atlas**: create a free cluster in Frankfurt and a database user. Under Network Access, allow the
+   outbound addresses that Render shows under Connect on the service. Copy the connection string and
+   put the database name `chat` before the question mark: `...mongodb.net/chat?...`
+2. **Brevo**: verify a sender address and create an API key.
+3. **Render**: choose New, Blueprint, and this repository. Fill in `MONGODB_URI`, `BREVO_API_KEY` and
+   `MAIL_FROM` (the address verified in step 2). Render creates the other secrets.
+
+After that, every push to `main` is deployed. What the free plans mean in practice:
+
+- After 15 minutes without visitors the app goes to sleep. The next visit takes about a minute.
+- Atlas stores 512 MB, including photos, files and voice messages.
+- Brevo sends 300 emails a day.
+- There is no TURN server, so calls can fail between some networks.
+
 ### Known limits
 
 - Run one server instance. Presence, active calls and rate limits are kept in memory, so more
   instances would need Redis.
-- Uploads are stored on the server's disk. To use S3, implement
+- Uploads are stored on the server's disk or in MongoDB. To use S3, implement
   [`StorageProvider`](server/src/storage/StorageProvider.ts).
 - Uploaded photos keep their metadata, which can include the place where they were taken.
 - Files are checked by type but not scanned for viruses.

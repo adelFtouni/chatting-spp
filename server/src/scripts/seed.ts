@@ -9,9 +9,9 @@ import { createLogger } from '../config/logger';
 import type { AppContext } from '../context';
 import { UserModel } from '../models/User';
 import { createServices } from '../services';
-import { SmtpMailer } from '../services/mailer';
+import { createMailer } from '../services/mailer';
 import { Realtime } from '../sockets/realtime';
-import { LocalStorage } from '../storage/LocalStorage';
+import { createStorage } from '../storage';
 
 const DEMO_PASSWORD = 'Password123';
 const PEOPLE = [
@@ -32,8 +32,8 @@ async function seed(): Promise<void> {
   const ctx: AppContext = {
     env,
     logger,
-    mailer: new SmtpMailer(env),
-    storage: new LocalStorage(env.UPLOAD_DIR),
+    mailer: createMailer(env),
+    storage: createStorage(env),
     realtime: new Realtime(),
   };
   const { conversations, messages } = createServices(ctx);

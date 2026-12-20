@@ -4,9 +4,9 @@ import { connectDatabase, disconnectDatabase } from './config/database';
 import { parseEnv, type Env } from './config/env';
 import { createLogger } from './config/logger';
 import { createChatServer } from './server';
-import { SmtpMailer } from './services/mailer';
+import { createMailer } from './services/mailer';
 import { Realtime } from './sockets/realtime';
-import { LocalStorage } from './storage/LocalStorage';
+import { createStorage } from './storage';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -26,8 +26,8 @@ async function start(env: Env, logger: Logger): Promise<void> {
   const { httpServer: server, io } = createChatServer({
     env,
     logger,
-    mailer: new SmtpMailer(env),
-    storage: new LocalStorage(env.UPLOAD_DIR),
+    mailer: createMailer(env),
+    storage: createStorage(env),
     realtime: new Realtime(),
   });
   await new Promise<void>((resolve, reject) => {

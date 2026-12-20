@@ -26,6 +26,7 @@ import type { CallTiming } from '../src/services/call.service';
 import type { Email, Mailer } from '../src/services/mailer';
 import { Realtime } from '../src/sockets/realtime';
 import { LocalStorage } from '../src/storage/LocalStorage';
+import type { StorageProvider } from '../src/storage/StorageProvider';
 import { CLIENT_ORIGIN, validEnv } from './helpers';
 
 const MONGO = process.env.TEST_MONGODB_URI ?? 'mongodb://127.0.0.1:27017';
@@ -173,7 +174,9 @@ export async function sendText(
 export const errorOf = (res: request.Response) => (res.body as ApiErrorBody).error;
 
 /** Gives every test a fresh server and empty collections in a database of its own. */
-export function useTestServer(options: { callTiming?: CallTiming } = {}) {
+export function useTestServer(
+  options: { callTiming?: CallTiming; storage?: StorageProvider } = {},
+) {
   const state = { mailer: new MemoryMailer(), url: '' };
   let clients: TestClient[] = [];
   let close: () => Promise<void> = () => Promise.resolve();
@@ -191,7 +194,7 @@ export function useTestServer(options: { callTiming?: CallTiming } = {}) {
         env: parseEnv(validEnv),
         logger: pino({ level: 'silent' }),
         mailer: state.mailer,
-        storage: new LocalStorage(uploads),
+        storage: options.storage ?? new LocalStorage(uploads),
         realtime: new Realtime(),
       },
       options,

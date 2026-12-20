@@ -24,6 +24,46 @@ export class SmtpMailer implements Mailer {
   }
 }
 
+const BREVO_URL = 'https://api.brevo.com/v3/smtp/email';
+const BREVO_TIMEOUT_MS = 15_000;
+
+/** Accepts `Name <address>` or a bare address. */
+export function parseSender(value: string): { name: string; email: string } {
+  const match = /^(.*)<([^<>]+)>$/.exec(value.trim());
+  return {
+    name: match?.[1]?.trim().replace(/^"(.*)"$/, '$1') || 'Chat',
+    email: (match?.[2] ?? value).trim(),
+  };
+}
+
+/** Sends over HTTPS, for hosts that block the SMTP ports. */
+export class BrevoMailer implements Mailer {
+  constructor(private readonly env: Pick<Env, 'BREVO_API_KEY' | 'MAIL_FROM'>) {}
+
+  async send({ to, subject, text, html }: Email): Promise<void> {
+    const res = await fetch(BREVO_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'api-key': this.env.BREVO_API_KEY },
+      body: JSON.stringify({
+        sender: parseSender(this.env.MAIL_FROM),
+        to: [{ email: to }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+      signal: AbortSignal.timeout(BREVO_TIMEOUT_MS),
+    });
+    if (!res.ok) {
+      const reason = (await res.text()).slice(0, 300);
+      throw new Error(`Brevo refused the email (${res.status}): ${reason}`);
+    }
+  }
+}
+
+export function createMailer(env: Env): Mailer {
+  return env.BREVO_API_KEY ? new BrevoMailer(env) : new SmtpMailer(env);
+}
+
 function escapeHtml(value: string): string {
   return value
     .replaceAll('&', '&amp;')

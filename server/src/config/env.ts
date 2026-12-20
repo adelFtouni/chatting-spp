@@ -41,8 +41,13 @@ const envSchema = z
     JWT_ACCESS_SECRET: secret,
     JWT_EMAIL_SECRET: secret,
     BCRYPT_COST: z.coerce.number().int().min(4).max(15).default(12),
-    SMTP_URL: z.string().regex(/^smtps?:\/\//, 'must start with smtp:// or smtps://'),
+    SMTP_URL: z
+      .string()
+      .regex(/^(smtps?:\/\/|$)/, 'must start with smtp:// or smtps://')
+      .default(''),
+    BREVO_API_KEY: z.string().default(''),
     MAIL_FROM: z.string().min(1),
+    STORAGE: z.enum(['disk', 'database']).default('disk'),
     UPLOAD_DIR: z.string().min(1).default('uploads'),
     CLIENT_DIST_DIR: z
       .string()
@@ -61,6 +66,10 @@ const envSchema = z
     path: ['JWT_EMAIL_SECRET'],
     message: 'must differ from JWT_ACCESS_SECRET',
   })
+  .refine((env) => env.SMTP_URL || env.BREVO_API_KEY, {
+    path: ['SMTP_URL'],
+    message: 'or BREVO_API_KEY is needed to send email',
+  })
   .refine((env) => env.TURN_URLS.length === 0 || (env.TURN_USERNAME && env.TURN_CREDENTIAL), {
     path: ['TURN_URLS'],
     message: 'needs TURN_USERNAME and TURN_CREDENTIAL',
@@ -70,7 +79,11 @@ export type Env = z.infer<typeof envSchema>;
 
 /** Validates configuration. Error messages name the variable but never print its value. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  const result = envSchema.safeParse(source);
+  const result = envSchema.safeParse({
+    ...source,
+    // Render sets its own variable to the public address of the service.
+    CLIENT_ORIGINS: source.CLIENT_ORIGINS ?? source.RENDER_EXTERNAL_URL,
+  });
   if (!result.success) {
     const problems = result.error.issues.map(
       (issue) => `  - ${issue.path.join('.')}: ${issue.message}`,
