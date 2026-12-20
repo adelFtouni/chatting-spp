@@ -1,0 +1,86 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --canvas: #f2f5f4;
+  --panel: #ffffff;
+  --line: #d9e1df;
+  --ink: #14211f;
+  --muted: #55645f;
+  --accent: #0f766e;
+  --accent-hover: #0b5f59;
+  --accent-ink: #ffffff;
+  --accent-soft: #d3ece7;
+  --danger: #b42318;
+  --danger-ink: #ffffff;
+  --danger-soft: #fde7e4;
+}
+
+.dark {
+  color-scheme: dark;
+  --canvas: #0d1413;
+  --panel: #141d1b;
+  --line: #27342f;
+  --ink: #e6eeec;
+  --muted: #94a6a1;
+  --accent: #2fae9f;
+  --accent-hover: #46c2b3;
+  --accent-ink: #04211d;
+  --accent-soft: #17403b;
+  --danger: #f97066;
+  --danger-ink: #2a0805;
+  --danger-soft: #3d1a17;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-soft: var(--danger-soft);
+}
+
+@layer base {
+  body {
+    @apply bg-canvas text-ink antialiased;
+  }
+
+  button,
+  summary,
+  [role='button'] {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(0 0 0 / 0.5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
